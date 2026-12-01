@@ -336,6 +336,8 @@
   .summary th,.summary td{text-align:left;padding:10px;border-bottom:1px solid #ccd4cf}
   .summary caption{text-align:left;font-weight:bold;margin:8px 0}
   .evidence a{display:inline-block;margin-top:14px;text-decoration:underline}
+  .summary .path .card{width:100%;min-width:0;height:100%}
+  .summary .fork>div:not(:first-child):not(:last-child)::before{left:0;right:0}
 </style>
 </head>
 <body>
@@ -346,6 +348,7 @@
     <p class="topbar-members">Haoyang Song (hs2289) &nbsp;·&nbsp; Ruolan Chen (rc975)</p>
   </div>
   <div class="topbar-actions">
+  <a class="app-link" id="originalMap" href="spec-original-maps.html">Original planning maps</a>
   <a class="app-link" id="appLink" href="https://spec-virtual-shanghainese-learning.vercel.app" target="_blank" rel="noopener"><span id="appLinkText">Open the app</span> <span aria-hidden="true">↗</span></a>
   <div class="seg lang" id="langSwitch" role="tablist" aria-label="Language / 语言">
     <button role="tab" data-lang="zh" aria-selected="false">中文</button>
@@ -716,6 +719,18 @@ function resultTable() {
   const columns = [copy('Recognizer','识别器'),copy('False rejects / 18','误拒 / 18'),'CER',copy('Median (ms)','中位数（毫秒）'),copy('p95 (ms)','p95（毫秒）')];
   return '<div class="table-wrap"><table><caption>'+copy('Pilot 1 · November 2026','首次试测 · 2026 年 11 月')+'</caption><thead><tr>'+columns.map(c=>'<th scope="col">'+c+'</th>').join('')+'</tr></thead><tbody>'+results.map(row=>'<tr>'+row.map((cell,i)=>i?'<td>'+cell+'</td>':'<th scope="row">'+cell+'</th>').join('')+'</tr>').join('')+'</tbody></table></div>';
 }
+const questions = [
+  [['Where can a learner practice?', '可以在哪些场景练习？'], ['What happens after speaking?', '说完后如何推进？']],
+  [['How does an expression become a listening exercise?', '一句表达如何变成听力示范？'], ['How does a reply advance the task?', '回答如何推动任务？']],
+  [['How should the scores be read?', '如何解读这些分数？'], ['How were the systems compared?', '模型如何进行对照？']],
+  [['Where did the decision go wrong?', '判定错在哪里？'], ['What still needs evidence?', '哪些问题仍待验证？']]
+];
+const outcomes = [
+  [['Four stops, each with a different communication goal','四个站点，各有一个交流目标'],['Continue, retry or record assisted progress','继续、重试，或记录辅助完成']],
+  [['Replay the same phrase at normal or reduced speed','以正常或慢速重听同一句表达'],['The learner confirms before moving on','学习者确认后才进入下一步']],
+  [['Compare four recognizers on the same 31 clips','用相同的 31 条录音对照四个识别器'],['Separate transcription errors from matching-rule errors','区分转写错误与匹配规则错误']],
+  [['A correct transcript can still lead to a false rejection','转写正确仍可能被规则误拒'],['Keep the deployed recognizer while testing new speakers','继续使用现有识别器，并拓展说话人评测']]
+];
 function render() {
   const section=sections[stage], current=section[2][topic], fact=current.facts[selected];
   document.documentElement.lang=language?'zh-CN':'en';
@@ -726,7 +741,24 @@ function render() {
   $('#flows').setAttribute('aria-label',copy('Topics','主题'));
   $('#stages').innerHTML=sections.map((s,i)=>'<button class="stage" data-stage="'+i+'" '+(i===stage?'aria-current="step"':'')+'><span class="stage-num">0'+(i+1)+'</span><span><span class="stage-name">'+t(s[0])+'</span><br><span class="stage-desc">'+t(s[1])+'</span></span></button>').join('');
   $('#flows').innerHTML=section[2].map((s,i)=>'<button class="flow-tab" role="tab" data-topic="'+i+'" aria-selected="'+(i===topic)+'">'+t(s.name)+'</button>').join('');
-  $('#canvas').innerHTML='<section class="summary"><h2>'+t(current.name)+'</h2><p>'+t(current.intro)+'</p>'+(stage===2 && topic===0?resultTable():'')+'<div class="facts">'+current.facts.map((f,i)=>'<button class="card" data-fact="'+i+'" aria-pressed="'+(i===selected)+'"><strong>'+t(f[0])+'</strong></button>').join('')+'</div></section>';
+  $('#originalMap').textContent=copy('Original planning maps','原版方案导图');
+  const nodes = current.facts.map((f,i)=>`
+    <div class="path" style="flex:1">
+      <button class="card" data-fact="${i}" aria-pressed="${i===selected}">
+        <div class="card-top"><span class="card-idx">${String(i+1).padStart(2,'0')}</span><span class="card-open">↗</span></div>
+        <h4>${t(f[0])}</h4>
+      </button>
+    </div>`).join('');
+  const connectors = current.facts.map(()=>'<div style="flex:1"></div>').join('');
+  $('#canvas').innerHTML=`<section class="summary">
+    <div class="node-source"><div><h2>${t(current.name)}</h2><p>${t(current.intro)}</p></div></div>
+    <div class="drop arrow"></div>
+    <div class="center"><div class="node-decision"><span class="rhombus"></span>${t(questions[stage][topic])}</div></div>
+    <div class="fork down" aria-hidden="true">${connectors}</div>
+    <div class="paths">${nodes}</div>
+    <div class="fork up" aria-hidden="true">${connectors}</div>
+    <div class="center"><div class="node-result">${t(outcomes[stage][topic])}</div></div>
+    ${stage===2 && topic===0?resultTable():''}</section>`;
   $('#inspector').innerHTML='<section class="evidence"><h2>'+t(fact[0])+'</h2><p>'+t(fact[1])+'</p><a href="https://github.com/OrchidRLan/Spec_AI-Powered-Shanghainese-Learning-Through-Virtual-Urban-Exploration/blob/main/'+current.src+'">'+copy('Read the project record on GitHub','在 GitHub 阅读项目记录')+' ↗</a></section>';
 }
 document.addEventListener('click', event=>{
